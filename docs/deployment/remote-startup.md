@@ -90,9 +90,13 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8787/auth/verify/membe
 
 ```bash
 curl -sI -H 'Host: bitvocation.timeintosats.com' http://127.0.0.1/    # expect 301 → HTTPS
-curl -sI -k -H 'Host: bitvocation.timeintosats.com' https://127.0.0.1/  # expect 200
+curl -sI --resolve bitvocation.timeintosats.com:443:127.0.0.1 https://bitvocation.timeintosats.com/  # expect 200
+curl -s -o /dev/null -w "%{http_code}\n" --resolve bitvocation.timeintosats.com:443:127.0.0.1 https://bitvocation.timeintosats.com/members-only.html  # expect 401
 curl -s -o /dev/null -w "%{http_code}\n" -H 'Host: nostrops@space' http://127.0.0.1/       # expect 200
-curl -s -o /dev/null -w "%{http_code}\n" -H 'Host: bitvocation.timeintosats.com' http://127.0.0.1/members-only.html  # expect 401
+
+`curl -H 'Host: ...' https://127.0.0.1/` no longer works for the vhost: with SNI
+rejection an IP-address SNI/absent SNI is rejected during the handshake, so use
+`--resolve` (or `--connect-to`) to send the right SNI.
 ```
 
 Unknown SNI on 443 is rejected during the handshake (`ssl_reject_handshake on`), and
@@ -123,7 +127,8 @@ Do **not** use `kill -9` or `pkill nginx`; do not start an nginx or lookupd outs
 
 ## 4. Logs
 
-Config routes `error_log` to `/dev/stderr` and `access_log` to `/dev/stdout`, so all output goes to the journal:
+Config routes `error_log` to the `stderr` keyword (journal) and `access_log` via
+syslog to `/dev/log` (journald, tag `nginx`), so all output goes to the journal:
 
 ```bash
 journalctl -u nginx -n 100 --no-pager

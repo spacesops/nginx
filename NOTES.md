@@ -25,8 +25,8 @@ ss -ltnp | grep -E ':80 |:443 |:8787'
 
 ## Logs (journald)
 
-Config sends `error_log` to `/dev/stderr` and `access_log` to `/dev/stdout`,
-so everything lands in the journal:
+Config sends `error_log` to `stderr` (journal) and `access_log` via syslog to
+`/dev/log` (journald, tag `nginx`), so everything lands in the journal:
 
 ```bash
 journalctl -u nginx -n 50 --no-pager
