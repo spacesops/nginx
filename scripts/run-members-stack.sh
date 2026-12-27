@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-NGINX_CONF=conf/members-bitvocation.conf
+NGINX_CONF=conf/dev/members-bitvocation.conf
 LOOKUPD="$ROOT/fabric-lookupd/target/release/fabric-lookupd"
 CERTRELAY_ROOT="${CERTRELAY_ROOT:-$ROOT/../certrelay}"
 FABRIC_CLI="$CERTRELAY_ROOT/target/release/fabric"

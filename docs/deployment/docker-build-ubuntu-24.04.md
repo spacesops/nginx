@@ -177,9 +177,9 @@ Clone **nginx** (`conf/`, `scripts/`), **certrelay** (paths only), and **members
 
 ```bash
 cd /opt/bitvocation/nginx
-./objs/nginx -p "$(pwd)" -c conf/members-bitvocation.conf -t
+./objs/nginx -p "$(pwd)" -c conf/dev/members-bitvocation.conf -t
 # start via ./scripts/run-members-stack.sh, or foreground:
-# ./objs/nginx -p "$(pwd)" -c conf/members-bitvocation.conf -g 'daemon off;'
+# ./objs/nginx -p "$(pwd)" -c conf/dev/members-bitvocation.conf -g 'daemon off;'
 ```
 
 **Option B — keep `/usr/local/nginx/sbin/nginx` path**
@@ -194,7 +194,7 @@ ssh nginx 'chmod +x /usr/local/nginx/sbin/nginx'
 ssh nginx '/usr/local/nginx/sbin/nginx -V 2>&1 | grep auth_request'
 ```
 
-Use **`-p`** and **`-c`** so `conf/members-bitvocation.conf` and `logs/` resolve correctly (e.g. `-p /opt/bitvocation/nginx -c conf/members-bitvocation.conf`). A lone `/root/nginx.conf` without `auth_request` locations from this repo will not gate the site.
+Use **`-p`** and **`-c`** so `conf/dev/members-bitvocation.conf` and `logs/` resolve correctly (e.g. `-p /opt/bitvocation/nginx -c conf/dev/members-bitvocation.conf`). A lone `/root/nginx.conf` without `auth_request` locations from this repo will not gate the site.
 
 ---
 

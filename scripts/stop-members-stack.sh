@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-NGINX_CONF=conf/members-bitvocation.conf
+NGINX_CONF=conf/dev/members-bitvocation.conf
 LOOKUPD="$ROOT/fabric-lookupd/target/release/fabric-lookupd"
 MEMBERS_PORT="${MEMBERS_PORT:-8088}"
 LOOKUPD_PORT="${LOOKUPD_PORT:-8787}"

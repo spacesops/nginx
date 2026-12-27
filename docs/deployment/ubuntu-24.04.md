@@ -16,7 +16,7 @@ Tested target: **Ubuntu 24.04.x LTS**, **x86_64**, kernel **6.8+**.
 
 Config entry points:
 
-- [`conf/members-bitvocation.conf`](../../conf/members-bitvocation.conf) — site server block (**edit `root`** on the server)
+- [`conf/dev/members-bitvocation.conf`](../../conf/dev/members-bitvocation.conf) — site server block (**edit `root`** on the server)
 - [`conf/fabric-gateway.conf`](../../conf/fabric-gateway.conf) — auth tiers, `/_auth_verify_*`, `/auth/` proxy
 
 Companion doc (site-only perspective): **members-bitvocation** repo → `docs/ubuntu-24.04.md`.
@@ -73,7 +73,7 @@ git clone <YOUR_MEMBERS_REMOTE>     members-bitvocation
 
 ## 3. Configure nginx site root
 
-Edit **`conf/members-bitvocation.conf`** before going live:
+Edit **`conf/dev/members-bitvocation.conf`** before going live:
 
 ```nginx
 root   /opt/bitvocation/members-bitvocation;
@@ -85,7 +85,7 @@ Test:
 
 ```bash
 cd /opt/bitvocation/nginx
-./objs/nginx -p "$(pwd)" -c conf/members-bitvocation.conf -t
+./objs/nginx -p "$(pwd)" -c conf/dev/members-bitvocation.conf -t
 ```
 
 ---
@@ -322,7 +322,7 @@ sudo systemctl restart members-bitvocation-stack.service
 ## Checklist
 
 - [ ] Siblings under `/opt/bitvocation/`
-- [ ] `root` in `conf/members-bitvocation.conf` updated
+- [ ] `root` in `conf/dev/members-bitvocation.conf` updated
 - [ ] `objs/nginx` built with `http_auth_request_module`
 - [ ] `fabric` + `fabric-lookupd` built (`env -u CARGO_TARGET_DIR`)
 - [ ] `members-stack.env` with strong `SESSION_SECRET`

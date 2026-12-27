@@ -1,0 +1,18 @@
+[Unit]
+Description=fabric-lookupd (Spaces lookup sidecar)
+Documentation=file:///root/nginx/docs/deployment/remote-startup.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/bitvocation/nginx
+EnvironmentFile=/opt/bitvocation/nginx/members-stack.env
+Environment=BIND=127.0.0.1:8787
+Environment=FABRIC_BIN=/opt/bitvocation/certrelay/target/release/fabric
+ExecStart=/opt/bitvocation/nginx/fabric-lookupd/target/release/fabric-lookupd
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

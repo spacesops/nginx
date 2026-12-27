@@ -1,0 +1,20 @@
+[Unit]
+Description=nginx (Spaces custom build, prefix /root)
+Documentation=https://nginx.org/en/docs/
+After=network-online.target fabric-lookupd.service
+Wants=network-online.target fabric-lookupd.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/nginx/sbin/nginx -t -q -c /root/nginx.conf -p /root
+ExecStart=/usr/local/nginx/sbin/nginx -c /root/nginx.conf -p /root -g 'daemon off;'
+ExecReload=/bin/kill -s HUP $MAINPID
+KillSignal=SIGQUIT
+KillMode=mixed
+TimeoutStopSec=10s
+Restart=on-failure
+RestartSec=2s
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
