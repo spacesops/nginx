@@ -12,8 +12,8 @@ checkout at `/root/nginx` is the single source of truth for config.
 | Units | `nginx.service`, `fabric-lookupd.service` (sources in `deploy/systemd/`) |
 | Sidecar | `fabric-lookupd` on `127.0.0.1:8787`, env `/opt/bitvocation/nginx/members-stack.env` |
 | Static roots | `/var/www/<site>` |
-| ACME webroot | `/var/www/acme` (create before first use; see Certificates) |
-| Certs | `/etc/letsencrypt/live/bitvocation.timeintosats.com/` (expires 2027-02-11; see Certificates) |
+| ACME webroot | `/var/www/acme` (served by the members vhost's port-80 ACME location) |
+| Certs | `/etc/letsencrypt/live/bitvocation.timeintosats.com/` — webroot authenticator, expires 2027-02-11; see Certificates |
 
 `nginx.service` starts `After=fabric-lookupd.service` and runs:
 
@@ -336,48 +336,38 @@ SNI is the DNS name still route; clients must use the DNS name for verified TLS.
 
 - Live cert: `/etc/letsencrypt/live/bitvocation.timeintosats.com/`, SAN
   `bitvocation.timeintosats.com`, valid until **2027-02-11**.
-- `certbot.timer` runs `certbot renew` twice daily; it renews when fewer than
-  30 days remain (i.e. from about **2027-01-12**).
-- Intended issuance method is **webroot** at `/var/www/acme`, which the members
-  vhost already exposes on port 80 via
-  `location ^~ /.well-known/acme-challenge/ { root /var/www/acme; }`.
-  Create that directory if missing: `mkdir -p /var/www/acme`.
+- `certbot.timer` runs `certbot renew` twice daily; certbot renews when fewer
+  than 30 days remain (from about **2027-01-12**). By default `certbot renew`
+  sleeps a random delay of up to ~8 minutes (fine for the timer, but pass
+  `--no-random-sleep-on-renew` when testing interactively).
+- Renewal profile (`/etc/letsencrypt/renewal/bitvocation.timeintosats.com.conf`):
+  `authenticator = webroot`, `webroot_path = /var/www/acme`, and **no
+  installer** — the old distro `nginx` plugin has been removed so renewal never
+  touches `/etc/nginx` or `/run/nginx.pid` (which this setup no longer uses).
+- Webroot `/var/www/acme` is served on port 80 by the members vhost:
+  `location ^~ /.well-known/acme-challenge/ { root /var/www/acme; … }`.
+  To re-verify the challenge path, drop a file in
+  `/var/www/acme/.well-known/acme-challenge/` and curl it with
+  `-H 'Host: bitvocation.timeintosats.com' http://127.0.0.1/…`.
+- Deploy hook `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` runs
+  `systemctl reload nginx` after a successful renewal (verified from a systemd
+  unit context). Note certbot **skips deploy hooks during `--dry-run`**; test
+  the hook by running it directly if changed.
+- `certbot renew --dry-run --no-random-sleep-on-renew` verified passing on
+  2026-12-27 (Authenticator webroot, Installer None). Re-run it after changing
+  the vhost or renewal profile:
 
-⚠ **Known issue to fix before the January renewal:** the current renewal
-profile (`/etc/letsencrypt/renewal/bitvocation.timeintosats.com.conf`) still
-has `authenticator = nginx` and `installer = nginx`. That plugin expects the
-**distro** nginx (`/etc/nginx`, pid `/run/nginx.pid`), which is now disabled in
-favour of the systemd-managed build under `/root` (pid
-`/root/nginx/logs/nginx.pid`), so renewal will fail. Migrate the profile to
-webroot:
+  ```bash
+  certbot renew --dry-run --no-random-sleep-on-renew
+  ```
 
-```bash
-mkdir -p /var/www/acme
-
-# update the renewal profile in place:
-certbot reconfigure --cert-name bitvocation.timeintosats.com \
-  -a webroot -w /var/www/acme
-
-# or reissue now via webroot (also rewrites the renewal profile):
-# certbot certonly --webroot -w /var/www/acme \
-#   --cert-name bitvocation.timeintosats.com \
-#   -d bitvocation.timeintosats.com --force-renewal
-
-# then confirm:
-grep -E 'authenticator|installer' /etc/letsencrypt/renewal/bitvocation.timeintosats.com.conf
-certbot renew --dry-run
-```
-
-After any renewal, nginx must reload to serve the new certificate. Add a deploy
-hook (not present yet):
-
-```bash
-cat >/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh <<'EOF'
-#!/bin/sh
-systemctl reload nginx
-EOF
-chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-```
+- Pre-migration backup of the old renewal profile (had `authenticator = nginx`
+  / `installer = nginx`): `/root/letsencrypt-renewal.conf.bak-2026-12-27`.
+  Safe to delete once the first real renewal has succeeded.
+- For a **new** DNS name: make sure its port-80 server block serves
+  `/.well-known/acme-challenge/` from `/var/www/acme`, reload, then run
+  `certbot certonly --webroot -w /var/www/acme -d <name>`. Do **not** use
+  `-a nginx` (that plugin drives the distro nginx, which is disabled).
 
 ---
 
