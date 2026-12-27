@@ -22,9 +22,14 @@ checkout at `/root/nginx` is the single source of truth for config.
 /usr/local/nginx/sbin/nginx -c /root/nginx.conf -p /root -g 'daemon off;'
 ```
 
-The distro unit (`/usr/lib/systemd/system/nginx.service`, `/usr/sbin/nginx`,
-`/etc/nginx`) is overridden and unused. Never run a second nginx or lookupd
-outside systemd, and never `kill -9` / `pkill nginx`.
+The distro nginx packages (`nginx`, `nginx-common`) and the certbot nginx
+plugin (`python3-certbot-nginx`) are purged: there is no `/usr/sbin/nginx`,
+no `/etc/nginx`, and no distro unit. `nginx` on this box means only
+`/usr/local/nginx/sbin/nginx` and `nginx.service`. Never run a second nginx or
+lookupd outside systemd, and never `kill -9` / `pkill nginx`.
+
+Binaries kept in `/usr/local/nginx/sbin/`: `nginx` (1.31.12) and
+`nginx.bak-1.31.5` (previous working build).
 
 ---
 
@@ -99,7 +104,12 @@ journalctl -u nginx -n 100 --no-pager
 journalctl -u fabric-lookupd -n 100 --no-pager
 journalctl -u nginx -f
 journalctl -t nginx -n 20 --no-pager     # access log lines
+journalctl --disk-usage                  # journal is capped at 200M
 ```
+
+Persistent journal size is capped at 200 MB by
+`/etc/systemd/journald.conf.d/99-size.conf` (`SystemMaxUse=200M`). If the
+disk fills up elsewhere, `journalctl --vacuum-size=100M` is safe.
 
 ---
 
@@ -343,7 +353,9 @@ SNI is the DNS name still route; clients must use the DNS name for verified TLS.
 - Renewal profile (`/etc/letsencrypt/renewal/bitvocation.timeintosats.com.conf`):
   `authenticator = webroot`, `webroot_path = /var/www/acme`, and **no
   installer** — the old distro `nginx` plugin has been removed so renewal never
-  touches `/etc/nginx` or `/run/nginx.pid` (which this setup no longer uses).
+  touches `/etc/nginx` or `/run/nginx.pid`. The plugin package
+  (`python3-certbot-nginx`) is purged too, so only `standalone` and `webroot`
+  are available.
 - Webroot `/var/www/acme` is served on port 80 by the members vhost:
   `location ^~ /.well-known/acme-challenge/ { root /var/www/acme; … }`.
   To re-verify the challenge path, drop a file in
@@ -367,7 +379,8 @@ SNI is the DNS name still route; clients must use the DNS name for verified TLS.
 - For a **new** DNS name: make sure its port-80 server block serves
   `/.well-known/acme-challenge/` from `/var/www/acme`, reload, then run
   `certbot certonly --webroot -w /var/www/acme -d <name>`. Do **not** use
-  `-a nginx` (that plugin drives the distro nginx, which is disabled).
+  `-a nginx` (that plugin is not installed and drove the now-purged distro
+  nginx).
 
 ---
 
@@ -494,7 +507,7 @@ keeps the old binary image).
 | Symptom | Cause / fix |
 |---------|-------------|
 | `nginx: [emerg] open() "/dev/stderr" failed (6: No such device or address)` | `/dev/stderr` re-added to config. Use `error_log stderr info;`; under systemd `/dev/stderr` is a socket that cannot be reopened. |
-| `bind() to 0.0.0.0:80 failed (98: Address already in use)` | A stray nginx (manual start or distro unit) holds the port. `ps -o pid,cmd -C nginx`; graceful `nginx -s quit`; `systemctl start nginx`. |
+| `bind() to 0.0.0.0:80 failed (98: Address already in use)` | A stray nginx (manual start) holds the port. `ps -o pid,cmd -C nginx`; graceful `nginx -s quit`; `systemctl start nginx`. |
 | `host not found in upstream "fabric_lookup"` | Started nginx without `-c /root/nginx.conf`; or `upstream fabric_lookup` missing from `root-nginx.conf`. |
 | `the "ssl" parameter requires ngx_http_ssl_module` | Binary lacks SSL support: rebuild with `--with-http_ssl_module` (the installed 1.31.12 has it). |
 | Port 8787 already in use when starting lookupd | Another lookupd is running: `pgrep -af release/fabric-lookupd`; stop it, then `systemctl restart fabric-lookupd`. |
